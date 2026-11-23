@@ -642,6 +642,12 @@ struct ControllerImpl::impl {
     vendor_capabilities_.max_filter_ = base_vendor_capabilities.max_filter_;
     vendor_capabilities_.activity_energy_info_support_ =
             base_vendor_capabilities.activity_energy_info_support_;
+    if (local_version_information_.manufacturer_name_ == LMP_COMPID_BROADCOM) {
+      log::warn("Broadcom controller: not using LE_ADV_FILTER or LE_ENERGY_INFO");
+      vendor_capabilities_.filtering_support_ = 0x00;
+      vendor_capabilities_.max_filter_ = 0x00;
+      vendor_capabilities_.activity_energy_info_support_ = 0x00;
+    }
 
     if (complete_view.GetPayload().size() == 0) {
       vendor_capabilities_.version_supported_ = 55;
