@@ -97,7 +97,6 @@ static void a2dp_lhdcv3_encode_blocks(uint8_t nb_blocks);
 static void a2dp_lhdcv3_get_num_blocks(uint8_t* num_of_blocks, uint64_t timestamp_us);
 
 bool A2DP_VendorLoadEncoderLhdcV3(void) {
-  memset(&a2dp_lhdcv3_encoder_cb, 0, sizeof(a2dp_lhdcv3_encoder_cb));
   return true;
 }
 
@@ -313,11 +312,15 @@ static void a2dp_lhdcv3_get_num_blocks(uint8_t* num_of_blocks, uint64_t timestam
   uint64_t last = a2dp_lhdcv3_encoder_cb.feeding_state.last_frame_us;
   uint32_t due = a2dp_lhdcv3_encoder_cb.feeding_state.bytes_per_tick;
   if (last != 0) {
-    uint64_t elapsed_us = timestamp_us - last;
-    due = (uint32_t)(a2dp_lhdcv3_encoder_cb.feeding_params.sample_rate *
-                     a2dp_lhdcv3_encoder_cb.feeding_params.channel_count *
-                     a2dp_lhdcv3_encoder_cb.feeding_params.bits_per_sample / 8 * elapsed_us /
-                     1000000);
+    if (timestamp_us > last) {
+      uint64_t elapsed_us = timestamp_us - last;
+      due = (uint32_t)(a2dp_lhdcv3_encoder_cb.feeding_params.sample_rate *
+                       a2dp_lhdcv3_encoder_cb.feeding_params.channel_count *
+                       a2dp_lhdcv3_encoder_cb.feeding_params.bits_per_sample / 8 * elapsed_us /
+                       1000000);
+    } else {
+      due = 0;
+    }
   }
   a2dp_lhdcv3_encoder_cb.feeding_state.last_frame_us = timestamp_us;
   a2dp_lhdcv3_encoder_cb.feeding_state.counter += due;
