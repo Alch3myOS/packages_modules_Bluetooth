@@ -165,7 +165,7 @@ public class BluetoothManagerService {
     private static final int STATE_CONNECTED = 2;
 
     private final HandlerExecutor mHandlerExecutor = new HandlerExecutor();
-    private boolean isAdapterConnected = false;
+    private volatile boolean isAdapterConnected = false;
 
     private final BleAppManager mBleAppManager;
     private final ActiveLogs mActiveLogs;
@@ -561,6 +561,10 @@ public class BluetoothManagerService {
                             }
                         }
                     } else if (ACTION_STATE_CHANGED.equals(action)) {
+                        int state = intent.getIntExtra(EXTRA_STATE, State.OFF);
+                        if (state == State.OFF || state == State.TURNING_OFF) {
+                            isAdapterConnected = false;
+                        }
                         setBluetoothTimeout();
                     } else if (ACTION_CONNECTION_STATE_CHANGED.equals(action)) {
                         int state = intent.getIntExtra(EXTRA_CONNECTION_STATE, -1);
@@ -652,7 +656,7 @@ public class BluetoothManagerService {
 
         mContentResolver.registerContentObserver(Settings.Global.getUriFor(
                 BLUETOOTH_OFF_TIMEOUT), false,
-            new ContentObserver(null) {
+            new ContentObserver(mHandler) {
                 @Override
                 public void onChange(boolean selfChange) {
                     setBluetoothTimeout();
@@ -665,7 +669,7 @@ public class BluetoothManagerService {
             BLUETOOTH_OFF_TIMEOUT, 0);
         AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
         alarmManager.cancel(mBluetoothTimeoutListener);
-        if (bluetoothTimeoutMillis != 0) {
+        if (bluetoothTimeoutMillis > 0 && mState.oneOf(State.ON) && !isAdapterConnected) {
             final long timeout = SystemClock.elapsedRealtime() + bluetoothTimeoutMillis;
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, timeout,
                 TAG, mHandlerExecutor, null, mBluetoothTimeoutListener);
