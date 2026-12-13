@@ -564,9 +564,13 @@ public final class BondStateMachine extends StateMachine {
         if (deviceName == null) {
             return false;
         }
+        BluetoothClass btClass = device.getBluetoothClass();
+        if (btClass == null) {
+            return false;
+        }
+        int deviceClass = btClass.getDeviceClass();
         for (Pair<String, Integer> entry : accConfirmSkip) {
-            if (deviceName.equals(entry.first)
-                    && device.getBluetoothClass().getDeviceClass() == entry.second) {
+            if (deviceName.equals(entry.first) && deviceClass == entry.second) {
                 return true;
             }
         }
